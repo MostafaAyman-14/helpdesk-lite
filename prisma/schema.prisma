@@ -1,0 +1,59 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id               String          @id @default(uuid())
+  name             String
+  email            String          @unique
+  password_hash    String
+  role             String          @default("employee") // employee | support_agent | manager
+  created_at       DateTime        @default(now())
+  tickets_reported Ticket[]        @relation("ReportedTickets")
+  tickets_assigned Ticket[]        @relation("AssignedTickets")
+  comments         TicketComment[]
+  notifications    Notification[]
+}
+
+model Ticket {
+  id            String          @id @default(uuid())
+  title         String
+  description   String
+  category      String          // Hardware | Software | Access | Other
+  status        String          @default("Request Intake") // Request Intake | In Progress | Waiting on Requester | Resolved | Closed
+  priority      String          @default("Medium") // Low | Medium | High
+  reporter_id   String
+  reporter      User            @relation("ReportedTickets", fields: [reporter_id], references: [id])
+  assignee_id   String?
+  assignee      User?           @relation("AssignedTickets", fields: [assignee_id], references: [id])
+  created_at    DateTime        @default(now())
+  updated_at    DateTime        @updatedAt
+  comments      TicketComment[]
+  notifications Notification[]
+}
+
+model TicketComment {
+  id         String   @id @default(uuid())
+  ticket_id  String
+  ticket     Ticket   @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  author_id  String
+  author     User     @relation(fields: [author_id], references: [id])
+  body       String
+  created_at DateTime @default(now())
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  user_id    String
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  ticket_id  String
+  ticket     Ticket   @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  message    String
+  read       Boolean  @default(false)
+  created_at DateTime @default(now())
+}
